@@ -3,10 +3,10 @@ package ar.edu.unrn.historiaclinica.repository;
 import ar.edu.unrn.historiaclinica.model.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 import java.util.List;
 import java.util.Optional;
 
-public interface ProfesionalRepository extends JpaRepository<Profesional, String> {
+public interface ProfesionalRepository extends MongoRepository<Profesional, String> {
     Optional<Profesional> findByDni(String dni);
 }

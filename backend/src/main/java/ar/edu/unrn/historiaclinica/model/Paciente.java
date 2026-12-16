@@ -1,6 +1,9 @@
 package ar.edu.unrn.historiaclinica.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.index.Indexed;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.util.ArrayList;
@@ -8,14 +11,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-@Entity
-@Table(name = "paciente")
+@Document("pacientes")
 @Getter
 @NoArgsConstructor
 public class Paciente {
     @Id
     private String id;
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private String dni;
     private String nombre;
     private String apellido;
@@ -23,9 +25,6 @@ public class Paciente {
     private Double peso;
     private boolean internado;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "restriccion_medica", joinColumns = @JoinColumn(name = "paciente_id"))
-    @OrderColumn(name = "orden")
     @Getter(lombok.AccessLevel.NONE)
     private List<RestriccionMedica> restricciones = new ArrayList<>();
 

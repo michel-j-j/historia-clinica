@@ -1,19 +1,22 @@
 package ar.edu.unrn.historiaclinica.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.TimeSeries;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.index.Indexed;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity
-@Table(name = "signo_vital", indexes = @Index(columnList = "paciente_id,fecha"))
+@Document("signosVitales")
+@TimeSeries(timeField = "fecha", metaField = "pacienteId")
 @Getter
 @NoArgsConstructor
 public class SignoVital {
     @Id
     private String id;
-    @Column(name = "paciente_id", nullable = false)
     private String pacienteId;
     private Instant fecha;
     private int frecuenciaCardiaca;

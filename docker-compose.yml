@@ -1,19 +1,17 @@
 services:
-  postgres:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: historia_clinica
-      POSTGRES_USER: historia
-      POSTGRES_PASSWORD: historia
+  mongodb:
+    image: mongo:7
+    # Las transacciones de MongoDB requieren un replica set, aunque sea de un solo nodo.
+    command: ["--replSet", "rs0", "--bind_ip_all"]
     ports:
-      - "5432:5432"
+      - "27017:27017"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - mongodb-data:/data/db
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U historia -d historia_clinica"]
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }; if (!db.hello().isWritablePrimary) quit(1)\""]
       interval: 3s
-      timeout: 3s
-      retries: 20
+      timeout: 10s
+      retries: 30
 
 volumes:
-  postgres-data:
+  mongodb-data:

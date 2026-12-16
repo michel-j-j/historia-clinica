@@ -1,27 +1,28 @@
 package ar.edu.unrn.historiaclinica.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.index.Indexed;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity
-@Table(name = "prescripcion")
+@Document("prescripciones")
 @Getter
 @NoArgsConstructor
 public class Prescripcion {
     @Id
     private String id;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @DocumentReference
     private Paciente paciente;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @DocumentReference
     private Profesional profesional;
     private String medicamento;
     private double dosis;
     private String unidad;
     private String frecuencia;
-    @Column(length = 1000)
     private String indicacion;
     private Instant fecha;
 
