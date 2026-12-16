@@ -1,18 +1,20 @@
 package ar.edu.unrn.historiaclinica.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.index.Indexed;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.util.UUID;
 
-@Entity
-@Table(name = "profesional")
+@Document("profesionales")
 @Getter
 @NoArgsConstructor
 public class Profesional {
     @Id
     private String id;
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private String dni;
     private String nombre;
     private String apellido;

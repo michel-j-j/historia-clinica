@@ -1,6 +1,9 @@
 package ar.edu.unrn.historiaclinica.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.index.Indexed;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.time.Instant;
@@ -8,23 +11,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-@Entity
-@Table(name = "laboratorio")
+@Document("laboratorios")
 @Getter
 @NoArgsConstructor
 public class EstudioLaboratorio {
     @Id
     private String id;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @DocumentReference
     private Paciente paciente;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @DocumentReference
     private Profesional profesional;
     private String nombre;
     private Instant fecha;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "resultado_laboratorio", joinColumns = @JoinColumn(name = "laboratorio_id"))
-    @OrderColumn(name = "orden")
     private List<ResultadoLaboratorio> resultados = new ArrayList<>();
 
     public EstudioLaboratorio(Paciente paciente, Profesional profesional, String nombre,

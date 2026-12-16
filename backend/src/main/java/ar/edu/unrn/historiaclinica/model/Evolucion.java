@@ -1,14 +1,16 @@
 package ar.edu.unrn.historiaclinica.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.index.Indexed;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity
-@Table(name = "evolucion")
+@Document("evoluciones")
 @Getter
 @NoArgsConstructor
 public class Evolucion {
@@ -16,15 +18,12 @@ public class Evolucion {
 
     @Id
     private String id;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @DocumentReference
     private Paciente paciente;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @DocumentReference
     private Profesional profesional;
-    @Column(length = 5000, nullable = false)
     private String texto;
-    @Column(nullable = false)
     private double peso;
-    @Column(nullable = false)
     private Instant creadaEn;
 
     public Evolucion(Paciente paciente, Profesional profesional, String texto, double peso, Instant creadaEn) {
