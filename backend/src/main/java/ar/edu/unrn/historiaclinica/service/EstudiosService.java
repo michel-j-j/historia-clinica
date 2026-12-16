@@ -45,6 +45,7 @@ public class EstudiosService {
                 .map(LaboratorioResponse::de).toList();
     }
 
+    @Transactional
     public ImagenResponse cargarImagen(String pacienteId, String profesionalId, String descripcion, byte[] contenido) {
         String contentType = detectarTipo(contenido);
         Paciente paciente = pacientes.obtener(pacienteId);
