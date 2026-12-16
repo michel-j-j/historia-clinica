@@ -1,0 +1,101 @@
+import { chromium } from 'playwright'
+import fs from 'fs'
+
+const URL_APP = 'http://localhost:5173'
+let paso = 'inicio'
+const b = await chromium.launch()
+const p = await b.newPage()
+p.setDefaultTimeout(15000)
+const ok = (t) => console.log('OK  ' + t)
+const menu = (t) => p.getByRole('button', { name: t, exact: true }).click()
+const guardado = () => p.getByText('Guardado correctamente.').waitFor()
+async function login(rol, dni) {
+  await p.selectOption('select[name=rol]', rol)
+  await p.fill('input[name=dni]', dni)
+  await p.fill('input[name=password]', 'demo1234')
+  await menu('Ingresar')
+}
+try {
+  await p.goto(URL_APP)
+  paso = 'login profesional'; await login('PROFESIONAL', '20000000')
+  await menu('Abrir historia clínica'); ok('8 login profesional')
+  paso = 'evolución con peso'
+  await p.fill('textarea[name=texto]', 'Control e2e')
+  await p.fill('input[name=peso]', '81.4')
+  await menu('Guardar'); await guardado()
+  await p.getByText('Control e2e').waitFor()
+  await p.getByText('81.4 kg').first().waitFor(); ok('6 evolución actualiza el peso')
+  paso = 'editar'
+  await p.getByRole('button', { name: 'Editar' }).first().click()
+  await p.fill('textarea[name=texto]', 'Control e2e editado')
+  await menu('Guardar')
+  await p.getByText('Control e2e editado').waitFor(); ok('7 edición dentro de los 30 min')
+  paso = 'restricción'; await menu('Restricciones')
+  await p.fill('input[name=tipo]', 'VACUNA')
+  await p.fill('textarea[name=descripcion]', 'Contraindicada triple viral')
+  await menu('Guardar')
+  await p.locator('.alerta').getByText('Contraindicada triple viral').waitFor(); ok('3 restricciones')
+  paso = 'prescripción'; await menu('Prescripciones')
+  await p.fill('input[name=medicamento]', 'Ibuprofeno')
+  await p.fill('input[name=dosis]', '400')
+  await p.fill('input[name=unidad]', 'mg')
+  await p.fill('input[name=frecuencia]', 'cada 8 horas')
+  await p.fill('textarea[name=indicacion]', 'Dolor')
+  await menu('Guardar'); await p.getByText('400 mg, cada 8 horas').waitFor(); ok('4 prescripciones')
+  paso = 'laboratorio'; await menu('Laboratorio')
+  await p.fill('input[name=nombre]', 'Hemograma')
+  await p.fill('textarea[name=resultados]', 'Hemoglobina; 13.5; g/dL')
+  await menu('Guardar'); await p.getByText('Hemoglobina: 13.5 g/dL').waitFor(); ok('laboratorio')
+  paso = 'imagen'; await menu('Imágenes')
+  await p.fill('input[name=descripcion]', 'Radiografía e2e')
+  await p.setInputFiles('input[name=archivo]', { name: 'rx.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64') })
+  await menu('Guardar'); await p.getByText('Radiografía e2e').waitFor(); ok('imágenes')
+  paso = 'exportar'; await menu('Exportar')
+  for (const [f, firma] of [['PDF', '%PDF'], ['CSV', 'Tipo de registro'], ['XLS', '']]) {
+    const [d] = await Promise.all([p.waitForEvent('download'), p.getByText(`Descargar ${f}`).click()])
+    const bytes = fs.readFileSync(await d.path())
+    if (bytes.length < 50 || !bytes.toString('utf8').includes(firma)) throw new Error('descarga inválida ' + f)
+  }
+  ok('9 exportación PDF, CSV, XLS')
+  paso = 'tiempo real'; await menu('Internados')
+  await p.getByText('Sin mediciones todavía.').waitFor()
+  await p.waitForTimeout(1500)
+  // la medición se manda por fuera de la UI: si aparece, llegó por SSE
+  const otro = await b.newContext()
+  let r = await otro.request.post(URL_APP + '/api/auth/login', { data: { dni: '20000000', password: 'demo1234', rol: 'PROFESIONAL' } })
+  const internados = await (await otro.request.get(URL_APP + '/api/internados')).json()
+  r = await otro.request.post(`${URL_APP}/api/pacientes/${internados[0].id}/signos`, { data: {
+    frecuenciaCardiaca: 97, presionSistolica: 121, presionDiastolica: 79, saturacion: 96, temperatura: 37.2 } })
+  if (r.status() !== 201) throw new Error('POST signos ' + r.status())
+  await p.locator('.signos').getByText('97', { exact: true }).waitFor(); ok('10 signos vitales en tiempo real')
+  paso = 'DNI duplicado'; await menu('Nuevo paciente')
+  await p.fill('input[name=dni]', '30000000')
+  await p.fill('input[name=nombre]', 'Otro')
+  await p.fill('input[name=apellido]', 'Paciente')
+  await p.fill('input[name=password]', 'demo1234')
+  await menu('Registrar'); await p.getByText('Ya existe un paciente con DNI 30000000').waitFor()
+  await menu('Nuevo profesional')
+  await p.fill('input[name=dni]', '20000000')
+  await p.fill('input[name=nombre]', 'Otro')
+  await p.fill('input[name=apellido]', 'Médico')
+  await p.fill('input[name=matricula]', 'MP 9')
+  await p.fill('input[name=password]', 'demo1234')
+  await menu('Registrar'); await p.getByText('Ya existe un profesional con DNI 20000000').waitFor(); ok('5 DNI único')
+  paso = 'paciente'; await menu('Cerrar sesión'); await login('PACIENTE', '30000000')
+  await p.getByText('Control e2e editado').waitFor()
+  await p.getByText('Cargó: Laura Fernández').first().waitFor(); ok('1 y 2 el paciente ve su historia y quién la cargó')
+  await menu('Análisis de laboratorio'); await p.getByText('Hemograma').waitFor()
+  await menu('Imágenes'); await p.getByText('Radiografía e2e').waitFor()
+  const href = await p.getByText('Ver imagen').getAttribute('href')
+  r = await p.request.get(URL_APP + href)
+  if (r.status() !== 200 || r.headers()['content-type'] !== 'image/png') throw new Error('imagen ' + r.status())
+  r = await p.request.get(URL_APP + '/api/pacientes')
+  if (r.status() !== 403) throw new Error('el paciente debería recibir 403, recibió ' + r.status())
+  ok('8 control de acceso por rol')
+} catch (e) {
+  const msg = `Falló en "${paso}": ${e.message}\n${(await p.locator('body').innerText()).slice(0, 1500)}`
+  console.log('::error title=e2e::' + msg.replace(/%/g, '%25').replace(/\n/g, '%0A'))
+  process.exitCode = 1
+}
+await b.close()

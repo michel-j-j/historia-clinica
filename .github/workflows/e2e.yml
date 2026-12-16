@@ -1,0 +1,36 @@
+name: e2e
+on:
+  push:
+    branches: ['wip/**']
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: docker compose up -d --wait
+      - name: Back-end (con ./mvnw, igual que en el README)
+        run: |
+          cd backend
+          nohup ./mvnw -B spring-boot:run -Dspring-boot.run.profiles=demo > /tmp/back.log 2>&1 &
+      - name: Front-end
+        run: |
+          cd frontend
+          npm ci
+          nohup npm run dev > /tmp/front.log 2>&1 &
+      - name: Esperar
+        run: |
+          for i in $(seq 90); do
+            grep -q "Started HistoriaClinicaApplication" /tmp/back.log && exit 0
+            sleep 3
+          done
+          msg=$(tail -40 /tmp/back.log | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=backend no levantó::$msg"; exit 1
+      - name: Recorrido en navegador
+        run: |
+          mkdir /tmp/e2e && cp .e2e/e2e.mjs /tmp/e2e/ && cd /tmp/e2e
+          npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          node e2e.mjs
