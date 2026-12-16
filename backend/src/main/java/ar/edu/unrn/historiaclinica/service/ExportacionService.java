@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +53,7 @@ public class ExportacionService {
     }
 
     @Transactional(readOnly = true)
-    public byte[] exportar(String pacienteId, Formato formato) {
+    public byte[] exportar(String pacienteId, Formato formato) throws IOException {
         Paciente paciente = pacientes.obtener(pacienteId);
         List<List<String>> filas = filas(paciente);
         return switch (formato) {
@@ -101,7 +100,7 @@ public class ExportacionService {
         return '"' + seguro.replace("\"", "\"\"") + '"';
     }
 
-    private byte[] xls(List<List<String>> filas) {
+    private byte[] xls(List<List<String>> filas) throws IOException {
         try (HSSFWorkbook libro = new HSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet hoja = libro.createSheet("Historia clínica");
             escribir(hoja.createRow(0), COLUMNAS);
@@ -110,8 +109,6 @@ public class ExportacionService {
             }
             libro.write(out);
             return out.toByteArray();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 

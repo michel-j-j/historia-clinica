@@ -140,7 +140,8 @@ public class ProfesionalController {
     }
 
     @GetMapping("/pacientes/{id}/exportacion")
-    public ResponseEntity<byte[]> exportar(@PathVariable String id, @RequestParam Formato formato) {
+    public ResponseEntity<byte[]> exportar(@PathVariable String id, @RequestParam Formato formato)
+            throws IOException {
         String nombre = "historia-clinica." + formato.name().toLowerCase();
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_TYPE, formato.contentType())
