@@ -28,9 +28,9 @@ class MongoConfigTest extends TestBase {
 
     @Test
     void elIndiceUnicoDeDniExisteDeVerdad() {
-        assertThrows(DuplicateKeyException.class, () -> mongo.getCollection("pacientes").insertOne(
-                new Document("_id", "a").append("dni", "99999999")) != null
-                ? mongo.insert(new Document("_id", "b").append("dni", "99999999"), "pacientes") : null);
+        mongo.insert(new Document("_id", "a").append("dni", "99999999"), "pacientes");
+        assertThrows(DuplicateKeyException.class,
+                () -> mongo.insert(new Document("_id", "b").append("dni", "99999999"), "pacientes"));
     }
 
     @Test
