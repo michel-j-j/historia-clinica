@@ -1,0 +1,45 @@
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Levantar la base de datos de tests (si la rama la necesita)
+        run: if grep -q mongodb backend/pom.xml; then docker compose up -d --wait mongodb; fi
+      - name: Tests + cobertura 100%
+        working-directory: backend
+        run: |
+          set -o pipefail
+          mvn -B verify 2>&1 | tee /tmp/mvn.log
+      - name: Resumen de fallas
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, re, xml.etree.ElementTree as ET
+          out = []
+          for f in glob.glob('backend/target/surefire-reports/*.xml'):
+              for tc in ET.parse(f).iter('testcase'):
+                  for k in ('failure', 'error'):
+                      e = tc.find(k)
+                      if e is not None:
+                          t = e.text or ''
+                          causes = [l for l in t.splitlines() if 'Caused by' in l or 'historiaclinica' in l][:12]
+                          out.append(f"{tc.get('classname').split('.')[-1]}.{tc.get('name')}: {(e.get('message') or '')[:600]}\n  " + "\n  ".join(causes))
+          log = open('/tmp/mvn.log').read()
+          out += [l for l in log.splitlines() if l.startswith('[ERROR]') or 'Rule violated' in l][:40]
+          for f in glob.glob('backend/target/site/jacoco/jacoco.xml'):
+              for p in ET.parse(f).iter('package'):
+                  for s in p.iter('sourcefile'):
+                      bad = [f"{l.get('nr')}{'b' if int(l.get('mb')) else ''}" for l in s.iter('line') if int(l.get('mb')) or (int(l.get('mi')) and not int(l.get('ci')))]
+                      if bad: out.append(f"sin cubrir {s.get('name')}: {' '.join(bad)}")
+          msg = "\n".join(out)[:60000].replace('%', '%25').replace('\n', '%0A')
+          print('::error title=Fallas::' + msg)
+          PY
