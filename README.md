@@ -1,6 +1,8 @@
-# Historia Clínica Digital — rama `sql`
+# Historia Clínica Digital — rama `nosql`
 
-TP Grupal (UNRN, Lic. en Sistemas). Esta rama usa **PostgreSQL + JPA/Hibernate**. La versión con **MongoDB** está en la rama [`nosql`](../../tree/nosql).
+TP Grupal (UNRN, Lic. en Sistemas). Esta rama usa **MongoDB + Spring Data MongoDB**. La versión con **PostgreSQL** está en la rama [`sql`](../../tree/sql).
+
+**Cómo se hizo la migración: [docs/MIGRACION.md](docs/MIGRACION.md)**
 
 - Back-end: Java 17, Spring Boot 4, Spring Security (JWT en cookie HttpOnly)
 - Front-end: React 19 + Vite
@@ -11,7 +13,7 @@ TP Grupal (UNRN, Lic. en Sistemas). Esta rama usa **PostgreSQL + JPA/Hibernate**
 Requisitos: Docker, JDK 17 o superior, Node 20.19 o superior.
 
 ```bash
-git checkout sql
+git checkout nosql
 
 # 1. Base de datos
 docker compose up -d --wait
@@ -38,11 +40,12 @@ Para ver los signos vitales moviéndose: entrar como profesional a **Internados*
 ## Tests y cobertura
 
 ```bash
+docker compose up -d --wait
 cd backend
 ./mvnw verify
 ```
 
-Los tests usan H2 en memoria (no hace falta Docker). El build **falla si la cobertura de líneas o de ramas baja del 100%**. El reporte queda en `backend/target/site/jacoco/index.html`.
+Los tests usan MongoDB: antes hay que levantarlo con `docker compose up -d --wait` (usan la base `historia_clinica_test`, no tocan tus datos). El build **falla si la cobertura de líneas o de ramas baja del 100%**. El reporte queda en `backend/target/site/jacoco/index.html`.
 
 ## Dónde está cada requerimiento
 
