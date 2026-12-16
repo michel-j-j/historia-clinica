@@ -1,0 +1,56 @@
+name: e2e
+on:
+  push:
+    branches: ['wip/**']
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: nosql}
+      - uses: actions/checkout@v4
+        with: {path: sql, ref: sql}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Recorrido completo
+        run: |
+          fallar() { msg=$( (echo "$1"; tail -50 /tmp/paso.log) | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g'); echo "::error title=e2e::$msg"; exit 1; }
+          levantar() { # $1 = rama, $2 = perfiles
+            (cd $1/backend && exec ./mvnw -B spring-boot:run -Dspring-boot.run.profiles=$2) > /tmp/back.log 2>&1 &
+            PID=$!
+            for i in $(seq 100); do grep -q "Started HistoriaClinicaApplication" /tmp/back.log && return; sleep 3; done
+            cp /tmp/back.log /tmp/paso.log; fallar "no levantó el back-end de $1"
+          }
+          bajar() { pkill -f HistoriaClinicaApplication; kill $PID 2>/dev/null; sleep 5; }
+          mkdir /tmp/e2e && cp nosql/.e2e/*.mjs /tmp/e2e/
+          (cd /tmp/e2e && npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null)
+          (cd nosql/frontend && npm ci >/dev/null && (npm run dev > /tmp/front.log 2>&1 &))
+
+          echo "== 1. versión SQL: se cargan datos desde el navegador"
+          (cd sql && docker compose -p sql up -d --wait)
+          levantar sql demo
+          node /tmp/e2e/e2e.mjs > /tmp/paso.log 2>&1 || fallar "recorrido sobre SQL"
+          cat /tmp/paso.log; grep -q "::error" /tmp/paso.log && fallar "recorrido sobre SQL"
+          node /tmp/e2e/foto.mjs /tmp/sql.json > /tmp/paso.log 2>&1 || fallar "foto SQL"
+          bajar
+
+          echo "== 2. migración de datos"
+          (cd nosql && docker compose -p nosql up -d --wait)
+          (cd nosql/scripts/migrar-datos && npm ci >/dev/null && npm start) > /tmp/paso.log 2>&1 || fallar "script de migración"
+          cat /tmp/paso.log
+
+          echo "== 3. versión MongoDB con los datos migrados: la API debe responder igual"
+          levantar nosql default
+          node /tmp/e2e/foto.mjs /tmp/nosql.json > /tmp/paso.log 2>&1 || fallar "foto MongoDB"
+          diff /tmp/sql.json /tmp/nosql.json > /tmp/paso.log || fallar "la API responde distinto"
+          echo "respuestas idénticas"
+          bajar
+
+          echo "== 4. versión MongoDB desde cero: mismo recorrido en el navegador"
+          (cd nosql && docker compose -p nosql down -v && docker compose -p nosql up -d --wait)
+          levantar nosql demo
+          node /tmp/e2e/e2e.mjs > /tmp/paso.log 2>&1 || fallar "recorrido sobre MongoDB"
+          cat /tmp/paso.log; grep -q "::error" /tmp/paso.log && fallar "recorrido sobre MongoDB"
+          echo "todo ok"

@@ -1,0 +1,12 @@
+{
+  "name": "migrar-datos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node migrar.mjs"
+  },
+  "dependencies": {
+    "mongodb": "^6.22.0",
+    "pg": "^8.23.1"
+  }
+}
