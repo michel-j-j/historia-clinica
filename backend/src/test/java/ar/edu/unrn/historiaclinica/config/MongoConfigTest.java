@@ -44,8 +44,9 @@ class MongoConfigTest extends TestBase {
     }
 
     @Test
-    void creaLaTimeSeriesCollectionSiNoExiste() throws Exception {
+    void creaLaTimeSeriesCollectionUnaSolaVez() throws Exception {
         mongo.dropCollection(SignoVital.class);
+        new MongoConfig().coleccionDeSignosVitales(mongo).run(new DefaultApplicationArguments());
         new MongoConfig().coleccionDeSignosVitales(mongo).run(new DefaultApplicationArguments());
         Document info = mongo.getDb().listCollections()
                 .filter(new Document("name", "signosVitales")).first();
